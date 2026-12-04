@@ -1,7 +1,8 @@
 # Concurrency Bahn — Documentation
 
-Concurrent railway simulation implemented in Rust (`train-sim-rocket`) using thread-per-zone execution, `mpsc` message passing, conservative promise-based synchronization, and barrier-coordinated termination.
-Achieved **9th Rank** on a Leaderboard with 50 Participants. Achieved a Multi-thread **speedup of 3.78 times** against the single thread implementation.
+Concurrent railway simulation implemented in Rust (`train-sim-rocket`) using thread-per-zone execution, `mpsc` message passing, conservative promise-based synchronization, and barrier-coordinated termination.  
+Achieved **8th Rank** on a Leaderboard with 52 Participants.  
+Achieved a Multi-threaded **speedup of 3.78 times** against the single thread implementation.  
 
 ## Table of Contents
 
