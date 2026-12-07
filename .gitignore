@@ -35,3 +35,5 @@ result_rocket.json
 
 # macOS
 .DS_Store
+.agents/hooks.json
+.cursor/hooks.json

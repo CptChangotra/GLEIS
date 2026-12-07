@@ -4,8 +4,30 @@ Concurrent railway simulation implemented in Rust (`train-sim-rocket`) using thr
 Achieved **8th Rank** on a Leaderboard with 52 Participants.  
 Achieved a Multi-threaded **speedup of 3.78 times** against the single thread implementation.  
 
+<p align="center">
+  <img src="resources/gleis.gif" alt="GLEIS: how we converted plain JSONs into running Railway Network Simulators" width="860" />
+</p>
+
+## Interactive showcase
+
+Build the static frontend from the repository root with Node.js 18+ and serve it with Python 3.
+
+```sh
+node web/scripts/build.mjs
+python3 -m http.server 4173 --bind 127.0.0.1 --directory web/dist
+```
+
+Open `http://127.0.0.1:4173/`. The showcase opens on an excerpt of the selected dataset. Choose **Run & visualize** to open the moving map, or **View JSON** to return to the source. The rail system selector includes the original Europe 500 and four-station simulator traces, plus timetable snapshots for Amtrak, DB Fernverkehr, Berlin U-Bahn, Indian Railways, and Delhi Metro. The generated `web/dist/` directory can also be deployed to any static web host.
+
+The Amtrak, DB Fernverkehr, and Berlin U-Bahn snapshots in `web/data/` cover December 7, 2026. The nationwide Indian Railways replay (September 28, 2026) and Delhi Metro replay (December 29, 2025) use archived community and agency GTFS feeds and include overnight trips where applicable. The replay clock uses the source timetable timezone and marks stops on other days with an offset. Amtrak, Berlin U-Bahn, and Delhi Metro use matched published route shapes where available. Other segments use schematic station connections. In every timetable replay, the position shown between stations is estimated from the schedule.
+
+To regenerate the nationwide India replay, download the August 30, 2026 feed archive and run `python3 web/scripts/prepare-india.py india-gtfs.zip 2026-09-28 web/data/india-railways-2026-09-28.json`. To regenerate the Berlin U-Bahn or Delhi Metro replay, run `python3 web/scripts/prepare-metro.py <berlin|delhi> <gtfs.zip> <YYYY-MM-DD> <output.json>`. Both importers apply the service calendar, retain overnight journeys that overlap the replay day, and exclude entries with invalid stop times or coordinates. [Indian Railways GTFS archive](https://mobilitydatabase.org/feeds/gtfs/mdb-2867)
+
+The build reads both checked-in simulator traces and verifies that the frontend can reconstruct every scheduled journey. Europe 500 uses schematic track connections between city coordinates adapted from [GeoNames](https://www.geonames.org/export/) and country outlines from [Natural Earth](https://www.naturalearthdata.com/). The Berlin U-Bahn and Delhi Metro replays use bundled city basemaps adapted from [OpenStreetMap](https://www.openstreetmap.org/copyright). The map assets are bundled for offline use. To regenerate them, pass the Natural Earth 1:50m Admin 0 countries GeoJSON and GeoNames `cities15000.zip` to `python3 web/scripts/prepare-map.py`, or run `python3 web/scripts/prepare-city-map.py` for the city basemaps.
+
 ## Table of Contents
 
+- [Interactive showcase](#interactive-showcase)
 - [Dependencies](#dependencies)
 - [Parallelization & Zone Architecture](#parallelization--zone-architecture)
   - [Zone Lifecycle](#zone-lifecycle)

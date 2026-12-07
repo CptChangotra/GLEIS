@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Take raw train events from GLEIS, a concurrent rail simulator built in Rust, and replay them on an interactive railway map.">
+  <meta name="theme-color" content="#141414">
+  <title>GLEIS · Rail Network Simulator</title>
+  <link rel="icon" href="./assets/gleis.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-rail" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14m-7-7v7m-3 7-3 4m9-4 3 4m-9-7h.01m6 0h.01"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8 12 2.5 2.5 5.5-5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8m7-8-5 8"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4m-8 0H4v-4"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.8"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx=".7"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="#simulator" aria-label="GLEIS home">
+        <span class="brand-icon"><svg class="icon"><use href="#i-rail"/></svg></span>
+        <span>GLEIS<span class="brand-dot">.</span></span>
+      </a>
+      <nav aria-label="Primary">
+        <a class="nav-link" href="#simulator" aria-current="location">Simulator</a>
+        <a class="nav-link" href="#project">About the project</a>
+      </nav>
+      <span class="mode-badge"><span class="mode-dot" aria-hidden="true"></span> <span id="replay-mode">Trace replay</span></span>
+    </div>
+  </header>
+
+  <main class="shell" id="simulator">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow"><span aria-hidden="true"></span> CONCURRENCY BAHN</p>
+        <h1 id="page-title"><span id="heading-text">It starts with JSON</span><span class="title-mark">.</span></h1>
+        <p class="lead" id="lead">These are the raw train events recorded by the Rust simulator.</p>
+      </div>
+      <label class="scenario-control" for="scenario">
+        <span>Rail system</span>
+        <span class="select-frame">
+          <svg class="icon"><use href="#i-globe"/></svg>
+          <select id="scenario">
+            <option value="europe_500">Europe 500</option>
+            <option value="usa">United States · Amtrak</option>
+            <option value="germany">Germany · DB Fernverkehr</option>
+            <option value="berlin_metro">Germany · Berlin U-Bahn</option>
+            <option value="india_national">India · Indian Railways</option>
+            <option value="delhi_metro">India · Delhi Metro</option>
+            <option value="simple">Four-station test network</option>
+          </select>
+          <svg class="icon chevron"><use href="#i-chevron"/></svg>
+        </span>
+      </label>
+    </section>
+
+    <noscript><p class="load-message">Enable JavaScript to run the trace replay.</p></noscript>
+    <p class="load-message" id="load-message" role="status" hidden></p>
+
+    <div class="workspace pitch" id="trace-view">
+      <section class="card trace-card" aria-labelledby="trace-title">
+        <header class="panel-header trace-header">
+          <h2 id="trace-title" tabindex="-1"><svg class="icon"><use href="#i-code"/></svg> <span id="trace-file">europe_500.result.json</span></h2>
+          <a id="raw-link" href="./data/europe_500.result.json" target="_blank" rel="noopener">Full JSON <span class="sr-only">(opens in a new tab)</span></a>
+        </header>
+        <pre class="trace-code" tabindex="0" aria-label="Raw JSON trace excerpt"><code id="trace-code">Loading simulator output…</code></pre>
+        <p id="trace-lines" class="trace-caption">Trace excerpt</p>
+      </section>
+      <section class="card pitch-action" aria-labelledby="pitch-title">
+        <h2 id="pitch-title">Watch it move.</h2>
+        <p id="pitch-copy">Replay the events on a map and follow each train through the network.</p>
+        <button type="button" class="pitch-run" id="run" aria-controls="replay-view" disabled>
+          <svg class="icon"><use href="#i-play"/></svg> <span id="run-label">Run &amp; visualize</span>
+        </button>
+        <p id="pitch-status" class="pitch-status" role="status" hidden></p>
+        <dl class="pitch-stats" aria-label="Trace overview">
+          <div><dt>Departures</dt><dd id="trace-departures">—</dd></div>
+          <div><dt id="trace-event-label">Trace events</dt><dd id="trace-events">—</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div class="replay-view" id="replay-view" hidden>
+      <section class="metrics" aria-label="Simulation statistics">
+        <div class="metric">
+          <span class="metric-icon accent"><svg class="icon"><use href="#i-activity"/></svg></span>
+          <div><p>Trains moving</p><strong id="metric-moving">—</strong></div>
+        </div>
+        <div class="metric">
+          <span class="metric-icon"><svg class="icon"><use href="#i-check"/></svg></span>
+          <div><p>Arrivals</p><strong id="metric-arrivals">—</strong><small id="metric-total"></small></div>
+        </div>
+        <div class="metric">
+          <span class="metric-icon"><svg class="icon"><use href="#i-network"/></svg></span>
+          <div><p>Stations</p><strong id="metric-stations">—</strong></div>
+        </div>
+        <div class="metric">
+          <span class="metric-icon"><svg class="icon"><use href="#i-map"/></svg></span>
+          <div><p id="metric-zone-label">Countries</p><strong id="metric-zones">—</strong></div>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <section class="card map-card" aria-labelledby="map-title">
+          <header class="panel-header">
+            <h2 id="map-title" tabindex="-1"><svg class="icon"><use href="#i-map"/></svg> Network map</h2>
+            <div class="map-header-actions">
+              <p id="map-scenario">Europe · 500 departures</p>
+              <button type="button" class="view-json" id="view-json"><svg class="icon"><use href="#i-code"/></svg> View JSON</button>
+            </div>
+          </header>
+          <p class="map-data-note" id="map-data-note" hidden></p>
+          <div class="map" id="map">
+            <canvas id="canvas" tabindex="0" aria-label="Interactive railway map. Use the arrow keys to pan, plus and minus to zoom, and Home to fit. Select trains with the Train activity list."></canvas>
+            <div class="map-controls" role="group" aria-label="Map controls">
+              <button type="button" class="icon-button" id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button>
+              <button type="button" class="icon-button" id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button>
+              <button type="button" class="icon-button" id="fit-map" aria-label="Fit network" title="Fit network"><svg class="icon"><use href="#i-fit"/></svg></button>
+            </div>
+            <div class="map-legend" aria-label="Map legend">
+              <span><i class="legend-train"></i> Moving train</span>
+              <span><i class="legend-station"></i> Station</span>
+              <span><i class="legend-track"></i> <span id="legend-link-label">Track</span></span>
+              <span id="selected-legend" hidden><i class="legend-selected"></i> Selected route</span>
+            </div>
+            <p id="map-credit" class="map-credit"><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a></p>
+            <div class="map-tooltip" id="map-tooltip" hidden></div>
+          </div>
+          <div class="playback" role="group" aria-label="Timeline playback">
+            <button type="button" class="play-button" id="play" aria-label="Play simulation" title="Play simulation" disabled><svg class="icon"><use href="#i-play"/></svg><span>Play</span></button>
+            <button type="button" class="icon-button restart" id="restart" aria-label="Restart simulation" title="Restart simulation" disabled><svg class="icon"><use href="#i-restart"/></svg></button>
+            <div class="timeline">
+              <div class="timeline-text"><label id="timeline-label" for="timeline">SIMULATION TICK</label><output id="tick" for="timeline">—</output></div>
+              <input id="timeline" type="range" min="0" max="1" value="0" disabled>
+            </div>
+            <label class="speed">
+              <span class="sr-only">Playback speed</span>
+              <select id="speed">
+                <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+                <option value="2">2×</option><option value="4">4×</option>
+              </select>
+              <svg class="icon chevron"><use href="#i-chevron"/></svg>
+            </label>
+          </div>
+        </section>
+
+        <section class="card activity-card" aria-labelledby="activity-title">
+          <header class="panel-header">
+          <h2 id="activity-title"><svg class="icon"><use href="#i-activity"/></svg> Train activity</h2>
+            <span class="activity-count" id="count" title="Matching journeys">0</span>
+          </header>
+          <div class="activity-controls">
+            <label class="search" for="search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <span class="sr-only">Search trains or stations</span>
+              <input id="search" type="search" autocomplete="off" placeholder="Search trains or stations">
+            </label>
+            <div class="filters" role="group" aria-label="Filter trains">
+              <button type="button" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-filter="moving" aria-pressed="false">Moving</button>
+              <button type="button" data-filter="arrived" aria-pressed="false">Arrived</button>
+            </div>
+          </div>
+          <div class="train-list" id="train-list" aria-label="Journeys"></div>
+          <div class="train-detail" id="train-detail" hidden></div>
+          <p class="activity-footer" id="activity-footer">Select a train to inspect its route</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="project" id="project" aria-labelledby="project-title">
+      <div class="project-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span> UNIVERSITY PROJECT</p>
+        <h2 id="project-title">Inside the simulator</h2>
+        <p>GLEIS is a discrete-event railway simulator written in Rust. Each zone runs on its own thread. Zones exchange train arrivals and use synchronization promises to keep events in order across the network.</p>
+        <p>The Rust traces show trains queuing for occupied tracks. The timetable replays use published stop times to estimate train positions between stations.</p>
+      </div>
+      <div class="project-metrics">
+        <div><strong>3.78×</strong><span>Speedup over the single-threaded implementation</span></div>
+        <div><strong>8th <small>/ 52</small></strong><span>Course leaderboard ranking</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span><svg class="icon"><use href="#i-rail"/></svg> GLEIS</span><span>Built for Concurrency Bahn</span></footer>
+</body>
+</html>
