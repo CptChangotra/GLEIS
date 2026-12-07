@@ -53,7 +53,7 @@ export const networks = {
   },
   india_national: {
     title: 'Indian Railways', filename: 'india-railways-2026-09-28.json',
-    map: 'india-map.json', region: 'india', initialTick: 8 * 3600, ticksPerSecond: 420,
+    map: 'india-map.json', region: 'india', fitNetwork: true, initialTick: 8 * 3600, ticksPerSecond: 420,
     clock: 'IST', timeZone: 'Indian Standard Time', archived: true,
     mapDescription: 'Archived community timetable · schematic connections between stations',
     source: ['Community GTFS', 'https://mobilitydatabase.org/feeds/gtfs/mdb-2867'],

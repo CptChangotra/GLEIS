@@ -167,11 +167,13 @@ export class RailMap {
     if (!this.bounds) return;
     const { left, right, top, bottom } = this.bounds;
     const tight = this.width < 550;
-    const paddingX = tight ? 48 : 100;
-    const paddingY = tight ? 112 : 80;
+    const scoped = this.replay.fitNetwork;
+    const paddingX = scoped ? 52 : tight ? 48 : 100;
+    const paddingY = scoped ? 64 : tight ? 112 : 80;
+    const minimumSpan = scoped ? 0.001 : 1;
     this.fitScale = Math.min(
-      Math.max(1, this.width - paddingX) / Math.max(1, right - left),
-      Math.max(1, this.height - paddingY) / Math.max(1, bottom - top),
+      Math.max(1, this.width - paddingX) / Math.max(minimumSpan, right - left),
+      Math.max(1, this.height - paddingY) / Math.max(minimumSpan, bottom - top),
     );
     this.camera = { x: (left + right) / 2, y: (top + bottom) / 2, zoom: this.fitScale };
     this.fitted = true;
@@ -226,6 +228,16 @@ export class RailMap {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = MAP_COLORS.background;
     ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    if (this.fitted && this.replay.fitNetwork) {
+      const { left, right, top, bottom } = this.bounds;
+      const a = this.screen({ x: left, y: top });
+      const b = this.screen({ x: right, y: bottom });
+      const margin = 44;
+      ctx.beginPath();
+      ctx.rect(a.x - margin, a.y - margin, b.x - a.x + 2 * margin, b.y - a.y + 2 * margin);
+      ctx.clip();
+    }
     if (this.countries || this.cityParks || this.cityWater || this.cityWaterways || this.cityRoads || this.cityBorders) {
       const p = this.screen({ x: 0, y: 0 });
       const scale = this.camera.zoom * dpr;
@@ -298,6 +310,7 @@ export class RailMap {
       }
     }
 
+    ctx.restore();
     ctx.beginPath();
     for (const track of this.tracks.values()) this.drawTrack(ctx, track);
     ctx.strokeStyle = MAP_COLORS.trackEdge;
@@ -311,7 +324,7 @@ export class RailMap {
     const priorities = cityLabels ? Object.keys(cityLabels) : CITY_LABELS;
     const labeled = this.countries ? new Set(this.width < 510 ? priorities.slice(0, 10) : priorities) : new Set(this.replay.stations.keys());
     const showAll = this.camera.zoom > this.fitScale * 1.8;
-    const dense = this.replay.dayWindow && !showAll;
+    const dense = this.replay.stations.size > 1000 && this.replay.dayWindow && !showAll;
     this.stationTargets = [];
     const labels = [];
     for (const station of this.replay.stations.values()) {
@@ -371,7 +384,7 @@ export class RailMap {
     if (!this.frame) return;
 
     const active = this.frame.states.filter(state => state.status === 'moving');
-    const dense = this.replay.dayWindow && this.camera.zoom <= this.fitScale * 1.8;
+    const dense = this.replay.stations.size > 1000 && this.replay.dayWindow && this.camera.zoom <= this.fitScale * 1.8;
     const activeLinks = new Set(active.map(state => state.leg.key));
     ctx.beginPath();
     for (const key of activeLinks) this.drawTrack(ctx, this.tracks.get(key));

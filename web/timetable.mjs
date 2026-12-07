@@ -155,6 +155,7 @@ export function buildTimetableReplay(data, geography, options) {
   const maxTick = dayWindow ?? journeys.reduce((max, journey) => Math.max(max, journey.end), 1);
   return {
     stations, links, journeys, geography, region: options.region, cityLabels: options.cityLabels, localMap: options.localMap,
+    fitNetwork: options.localMap || options.fitNetwork,
     routeCount: Object.keys(data.routes).length, lineCount: data.counts?.lines,
     serviceDate: data.service_date, dayWindow, maxTick,
     departureCount: journeys.filter(journey => journey.start >= 0 && journey.start < maxTick).length,

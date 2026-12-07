@@ -10,6 +10,8 @@ Achieved a Multi-threaded **speedup of 3.78 times** against the single thread im
 
 ## Interactive showcase
 
+[Open the GLEIS showcase](https://cptchangotra.github.io/GLEIS/). GitHub Actions builds and deploys the site from `main`.
+
 Build the static frontend from the repository root with Node.js 18+ and serve it with Python 3.
 
 ```sh
