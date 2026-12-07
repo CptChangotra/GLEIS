@@ -12,7 +12,7 @@ Achieved a Multi-threaded **speedup of 3.78 times** against the single thread im
 
 ## Interactive showcase
 
-Choose a rail system to see its raw JSON, then select **Run & visualize** to watch trains move across the map. **View JSON** takes you back to the data. The demo includes the Europe 500 and four-station simulator traces, plus timetable replays for Amtrak, DB Fernverkehr, Berlin U-Bahn, Indian Railways, and Delhi Metro.
+On **[the live website](https://cptchangotra.github.io/GLEIS/)**, Choose a rail system to see its raw JSON, then select **Run & visualize** to watch trains move across the map. **View JSON** takes you back to the data. The demo includes the Europe 500 and four-station simulator traces, plus timetable replays for Amtrak, DB Fernverkehr, Berlin U-Bahn, Indian Railways, and Delhi Metro.
 
 The [GitHub Pages workflow](.github/workflows/pages.yml) builds, verifies, and deploys the frontend on pushes to `main`.
 
