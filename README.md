@@ -1,5 +1,7 @@
 # Concurrency Bahn — Documentation
 
+**[Try the live GLEIS demo on GitHub Pages](https://cptchangotra.github.io/GLEIS/)**
+
 Concurrent railway simulation implemented in Rust (`train-sim-rocket`) using thread-per-zone execution, `mpsc` message passing, conservative promise-based synchronization, and barrier-coordinated termination.  
 Achieved **8th Rank** on a Leaderboard with 52 Participants.  
 Achieved a Multi-threaded **speedup of 3.78 times** against the single thread implementation.  
@@ -10,16 +12,22 @@ Achieved a Multi-threaded **speedup of 3.78 times** against the single thread im
 
 ## Interactive showcase
 
-[Open the GLEIS showcase](https://cptchangotra.github.io/GLEIS/). GitHub Actions builds and deploys the site from `main`.
+Choose a rail system to see its raw JSON, then select **Run & visualize** to watch trains move across the map. **View JSON** takes you back to the data. The demo includes the Europe 500 and four-station simulator traces, plus timetable replays for Amtrak, DB Fernverkehr, Berlin U-Bahn, Indian Railways, and Delhi Metro.
 
-Build the static frontend from the repository root with Node.js 18+ and serve it with Python 3.
+The [GitHub Pages workflow](.github/workflows/pages.yml) builds, verifies, and deploys the frontend on pushes to `main`.
+
+### Run locally
+
+To run the same demo locally, use Node.js 18+ and Python 3 from the repository root.
 
 ```sh
 node web/scripts/build.mjs
 python3 -m http.server 4173 --bind 127.0.0.1 --directory web/dist
 ```
 
-Open `http://127.0.0.1:4173/`. The showcase opens on an excerpt of the selected dataset. Choose **Run & visualize** to open the moving map, or **View JSON** to return to the source. The rail system selector includes the original Europe 500 and four-station simulator traces, plus timetable snapshots for Amtrak, DB Fernverkehr, Berlin U-Bahn, Indian Railways, and Delhi Metro. The generated `web/dist/` directory can also be deployed to any static web host.
+Open `http://127.0.0.1:4173/`.
+
+### Timetable data and maps
 
 The Amtrak, DB Fernverkehr, and Berlin U-Bahn snapshots in `web/data/` cover December 7, 2026. The nationwide Indian Railways replay (September 28, 2026) and Delhi Metro replay (December 29, 2025) use archived community and agency GTFS feeds and include overnight trips where applicable. The replay clock uses the source timetable timezone and marks stops on other days with an offset. Amtrak, Berlin U-Bahn, and Delhi Metro use matched published route shapes where available. Other segments use schematic station connections. In every timetable replay, the position shown between stations is estimated from the schedule.
 
