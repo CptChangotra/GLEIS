@@ -48,6 +48,7 @@ let lastPaintTime = -Infinity;
 let animationRequest = null;
 let detailSummary;
 const traceCache = new Map();
+const mapCache = new Map();
 const replayCache = new Map();
 
 const traceUrl = key => './data/' + networks[key].filename;
@@ -71,15 +72,26 @@ function loadTrace(key) {
   return traceCache.get(key);
 }
 
+function loadMap(file) {
+  if (!mapCache.has(file)) {
+    const loading = fetchFile('./assets/' + file).then(response => response.json());
+    mapCache.set(file, loading);
+    loading.catch(() => mapCache.delete(file));
+  }
+  return mapCache.get(file);
+}
+
 function loadReplay(key) {
   if (!replayCache.has(key)) {
     const network = networks[key];
     const loading = Promise.all([
       loadTrace(key),
-      network.map ? fetchFile('./assets/' + network.map).then(response => response.json()) : undefined,
-    ]).then(([{ output }, geography]) => network.clock
-      ? buildTimetableReplay(output, geography, network)
-      : buildReplay(output, geography));
+      network.map && loadMap('world-map.json'),
+      network.map && network.map !== 'world-map.json' ? loadMap(network.map) : undefined,
+    ]).then(([{ output }, world, details]) => {
+      const geography = details ? { ...details, ...world } : world;
+      return network.clock ? buildTimetableReplay(output, geography, network) : buildReplay(output, geography);
+    });
     replayCache.set(key, loading);
     loading.catch(() => replayCache.delete(key));
   }
@@ -276,7 +288,8 @@ function updateReplayLabels(network) {
   credit.hidden = !replay.geography;
   if (!replay.geography) return;
   const sources = [
-    replay.geography.credit ?? ['Natural Earth', 'https://www.naturalearthdata.com/'],
+    ['Natural Earth', 'https://www.naturalearthdata.com/'],
+    ...(replay.geography.credit ? [replay.geography.credit] : []),
     network.source ?? ['GeoNames', 'https://www.geonames.org/'],
   ];
   if (network.license) sources.push(network.license);

@@ -1,4 +1,4 @@
-"""Generate the small, offline map asset from Natural Earth and GeoNames exports."""
+"""Generate the offline world basemap and Europe station coordinates."""
 import argparse
 import json
 from pathlib import Path
@@ -58,8 +58,7 @@ def simplify(ring):
     return result if len(result) > 3 else []
 
 
-def country_outlines(geojson, bounds):
-    west, south, east, north = bounds
+def country_outlines(geojson):
     countries = []
     for feature in geojson["features"]:
         geometry = feature["geometry"]
@@ -67,12 +66,10 @@ def country_outlines(geojson, bounds):
         if geometry["type"] == "Polygon":
             polygons = [polygons]
         for polygon in polygons:
-            longitude, latitude = zip(*polygon[0])
-            if max(longitude) < west or min(longitude) > east or max(latitude) < south or min(latitude) > north:
-                continue
-            rings = [ring for coordinates in polygon if (ring := simplify(coordinates))]
-            if rings:
-                countries.append(rings)
+            outer = simplify(polygon[0])
+            if outer:
+                holes = [ring for coordinates in polygon[1:] if (ring := simplify(coordinates))]
+                countries.append([outer, *holes])
     return countries
 
 
@@ -82,14 +79,10 @@ if __name__ == "__main__":
     parser.add_argument("geonames", type=Path)
     args = parser.parse_args()
     world = json.loads(args.natural_earth.read_text())
-    maps = {
-        "europe": (-34, 27, 55, 70),
-        "usa": (-140, 16, -55, 60),
-        "india": (55, 0, 110, 43),
+    assets = {
+        "world-map.json": {"countries": country_outlines(world)},
+        "europe-stations.json": {"stations": station_coordinates(args.geonames)},
     }
-    for region, bounds in maps.items():
-        output = {"countries": country_outlines(world, bounds)}
-        if region == "europe":
-            output = {"stations": station_coordinates(args.geonames), **output}
-        (ROOT / f"web/assets/{region}-map.json").write_text(
+    for filename, output in assets.items():
+        (ROOT / "web/assets" / filename).write_text(
             json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\n")

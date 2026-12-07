@@ -16,7 +16,6 @@ OVERPASS_URLS = [
 CITIES = {
     "berlin": {
         "bbox": (52.34, 13.06, 52.66, 13.76),
-        "city_admin_name": "Berlin",
         "city_admin_level": "4",
         "district_level": "9",
         "labels": [
@@ -36,7 +35,6 @@ CITIES = {
     },
     "delhi": {
         "bbox": (28.26, 76.84, 28.84, 77.64),
-        "city_admin_name": "Delhi",
         "city_admin_level": "4",
         "district_level": "5",
         "labels": [
@@ -215,14 +213,9 @@ def build_city(name):
     """
     admin_data = query_overpass(admin_ql)
 
-    city_land = []
     borders = []
     seen_border_ways = set()
     for el in admin_data.get("elements", []):
-        tags = el.get("tags", {})
-        level = tags.get("admin_level")
-        if level == cfg["city_admin_level"] and cfg["city_admin_name"].lower() in (tags.get("name", "").lower() + " " + tags.get("name:en", "").lower()):
-            city_land.extend(relation_polygons(el, min_area=1e-4, tolerance=0.0004))
         for member in el.get("members", []):
             if member.get("type") == "way" and member.get("ref") not in seen_border_ways:
                 seen_border_ways.add(member["ref"])
@@ -292,7 +285,6 @@ def build_city(name):
                 roads.append(line)
 
     out = {
-        "countries": [city_land] if city_land else [],
         "borders": borders,
         "parks": parks,
         "water": water_polys,
@@ -305,7 +297,7 @@ def build_city(name):
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(
         f"[{name}] Wrote {target} ({target.stat().st_size // 1024} KB): "
-        f"city_land={len(city_land)}, borders={len(borders)}, parks={len(parks)}, "
+        f"borders={len(borders)}, parks={len(parks)}, "
         f"water={len(water_polys)}, waterways={len(waterways)}, roads={len(roads)}"
     )
 

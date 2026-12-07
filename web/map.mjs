@@ -34,6 +34,9 @@ const MAP_COLORS = {
   markerHalo: '#ec001638', markerEdge: '#ffdddfe6',
 };
 
+const WORLD_EDGE = projectRailPosition(180, -90);
+const GRID_STEPS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 45, 90, 180];
+
 const buildPolygonPath = rings => {
   if (!rings?.length) return null;
   const path = new Path2D();
@@ -47,6 +50,28 @@ const buildPolygonPath = rings => {
   }
   return path;
 };
+
+const countryPaths = new WeakMap();
+
+function getCountryPaths(countries) {
+  if (!countryPaths.has(countries)) {
+    countryPaths.set(countries, countries.map(rings => {
+      let left = Infinity;
+      let right = -Infinity;
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const [lon, lat] of rings[0]) {
+        const { x, y } = projectRailPosition(lon, lat);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      return { path: buildPolygonPath(rings), left, right, top, bottom };
+    }));
+  }
+  return countryPaths.get(countries);
+}
 
 const buildLinePath = lines => {
   if (!lines?.length) return null;
@@ -142,7 +167,7 @@ export class RailMap {
           y: (a.y + b.y) / 2 + (a.x - b.x) * bend },
       });
     }
-    this.countries = replay.geography?.countries.map(rings => buildPolygonPath(rings)).filter(Boolean);
+    this.countries = replay.geography && getCountryPaths(replay.geography.countries);
     this.cityParks = buildPolygonPath(replay.geography?.parks);
     this.cityWater = buildPolygonPath(replay.geography?.water);
     this.cityWaterways = buildLinePath(replay.geography?.waterways);
@@ -153,14 +178,21 @@ export class RailMap {
   }
 
   resize() {
+    const worldView = this.countries && !this.fitted && this.camera.zoom === this.minimumZoom();
     this.width = Math.max(1, this.canvas.clientWidth);
     this.height = Math.max(1, this.canvas.clientHeight);
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = this.backdrop.width = Math.round(this.width * this.dpr);
     this.canvas.height = this.backdrop.height = Math.round(this.height * this.dpr);
     if (!this.replay) return;
-    if (this.fitted) this.fit();
-    else this.redraw();
+    if (this.fitted) {
+      this.fit();
+    } else {
+      const minimum = this.minimumZoom();
+      this.camera.zoom = worldView ? minimum : Math.max(this.camera.zoom, minimum);
+      this.constrainCamera();
+      this.redraw();
+    }
   }
 
   fit() {
@@ -176,17 +208,32 @@ export class RailMap {
       Math.max(1, this.height - paddingY) / Math.max(minimumSpan, bottom - top),
     );
     this.camera = { x: (left + right) / 2, y: (top + bottom) / 2, zoom: this.fitScale };
+    this.constrainCamera();
     this.fitted = true;
     this.redraw();
+  }
+
+  minimumZoom() {
+    if (!this.countries) return this.fitScale * 0.7;
+    return Math.min(this.width / (2 * WORLD_EDGE.x), this.height / (2 * WORLD_EDGE.y));
+  }
+
+  constrainCamera() {
+    if (!this.countries) return;
+    const maxX = Math.max(0, WORLD_EDGE.x - this.width / (2 * this.camera.zoom));
+    const maxY = Math.max(0, WORLD_EDGE.y - this.height / (2 * this.camera.zoom));
+    this.camera.x = clamp(this.camera.x, -maxX, maxX);
+    this.camera.y = clamp(this.camera.y, -maxY, maxY);
   }
 
   zoom(factor, x = this.width / 2, y = this.height / 2) {
     if (!this.replay) return;
     const old = this.camera.zoom;
-    const next = clamp(old * factor, this.fitScale * 0.7, this.fitScale * 9);
+    const next = clamp(old * factor, this.minimumZoom(), this.fitScale * 9);
     this.camera.x += (x - this.width / 2) * (1 / old - 1 / next);
     this.camera.y += (y - this.height / 2) * (1 / old - 1 / next);
     this.camera.zoom = next;
+    this.constrainCamera();
     this.fitted = false;
     this.redraw();
   }
@@ -194,6 +241,7 @@ export class RailMap {
   pan(x, y) {
     this.camera.x -= x / this.camera.zoom;
     this.camera.y -= y / this.camera.zoom;
+    this.constrainCamera();
     this.fitted = false;
     this.redraw();
   }
@@ -228,30 +276,36 @@ export class RailMap {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = MAP_COLORS.background;
     ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    if (this.fitted && this.replay.fitNetwork) {
-      const { left, right, top, bottom } = this.bounds;
-      const a = this.screen({ x: left, y: top });
-      const b = this.screen({ x: right, y: bottom });
-      const margin = 44;
-      ctx.beginPath();
-      ctx.rect(a.x - margin, a.y - margin, b.x - a.x + 2 * margin, b.y - a.y + 2 * margin);
-      ctx.clip();
-    }
-    if (this.countries || this.cityParks || this.cityWater || this.cityWaterways || this.cityRoads || this.cityBorders) {
+    const zoom = this.camera.zoom;
+    const cityDetail = this.replay.localMap ? clamp(4 * zoom / this.fitScale - 1, 0, 1) : 0;
+    if (this.countries) {
       const p = this.screen({ x: 0, y: 0 });
-      const scale = this.camera.zoom * dpr;
+      const scale = zoom * dpr;
       ctx.save();
       ctx.setTransform(scale, 0, 0, scale, p.x * dpr, p.y * dpr);
-      if (this.countries?.length) {
-        ctx.fillStyle = MAP_COLORS.land;
-        ctx.strokeStyle = MAP_COLORS.boundary;
-        ctx.lineWidth = 0.77 / this.camera.zoom;
-        for (const path of this.countries) {
-          ctx.fill(path, 'evenodd');
-          ctx.stroke(path);
-        }
+      const halfWidth = (width / 2 + 1) / zoom;
+      const halfHeight = (height / 2 + 1) / zoom;
+      const viewLeft = this.camera.x - halfWidth;
+      const viewRight = this.camera.x + halfWidth;
+      const viewTop = this.camera.y - halfHeight;
+      const viewBottom = this.camera.y + halfHeight;
+      ctx.fillStyle = MAP_COLORS.land;
+      ctx.strokeStyle = MAP_COLORS.boundary;
+      ctx.lineWidth = 0.77 / zoom;
+      for (const { path, left, right, top, bottom } of this.countries) {
+        if (right < viewLeft || left > viewRight || bottom < viewTop || top > viewBottom) continue;
+        ctx.fill(path, 'evenodd');
+        ctx.stroke(path);
       }
+      ctx.restore();
+    }
+
+    if (cityDetail > 0) {
+      const p = this.screen({ x: 0, y: 0 });
+      const scale = zoom * dpr;
+      ctx.save();
+      ctx.setTransform(scale, 0, 0, scale, p.x * dpr, p.y * dpr);
+      ctx.globalAlpha = cityDetail;
       if (this.cityParks) {
         ctx.fillStyle = MAP_COLORS.park;
         ctx.fill(this.cityParks, 'evenodd');
@@ -264,27 +318,28 @@ export class RailMap {
         ctx.strokeStyle = MAP_COLORS.water;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.lineWidth = Math.max(1.25 / this.camera.zoom, 0.0008);
+        ctx.lineWidth = Math.max(1.25 / zoom, 0.0008);
         ctx.stroke(this.cityWaterways);
       }
       if (this.cityRoads) {
         ctx.strokeStyle = MAP_COLORS.road;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.lineWidth = 0.85 / this.camera.zoom;
+        ctx.lineWidth = 0.85 / zoom;
         ctx.stroke(this.cityRoads);
       }
       if (this.cityBorders) {
         ctx.strokeStyle = MAP_COLORS.districtBorder;
-        ctx.lineWidth = 0.8 / this.camera.zoom;
-        ctx.setLineDash([4 / this.camera.zoom, 3 / this.camera.zoom]);
+        ctx.lineWidth = 0.8 / zoom;
+        ctx.setLineDash([4 / zoom, 3 / zoom]);
         ctx.stroke(this.cityBorders);
         ctx.setLineDash([]);
       }
       ctx.restore();
     }
 
-    const grid = this.countries ? (this.replay.localMap ? 0.05 : 2) * this.camera.zoom : 36;
+    const gridStep = GRID_STEPS.find(step => step * zoom >= 24) ?? GRID_STEPS.at(-1);
+    const grid = this.countries ? gridStep * zoom : 36;
     const origin = this.screen({ x: 0, y: 0 });
     ctx.strokeStyle = this.countries ? MAP_COLORS.grid : MAP_COLORS.schematicGrid;
     ctx.lineWidth = 0.65;
@@ -299,18 +354,21 @@ export class RailMap {
     }
     ctx.stroke();
 
-    if (this.replay.geography) {
+    if (this.replay.localMap ? cityDetail > 0 : this.replay.geography && zoom >= 8) {
+      ctx.save();
+      if (this.replay.localMap) ctx.globalAlpha = cityDetail;
       ctx.font = '600 9px system-ui, sans-serif';
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = MAP_COLORS.country;
       const areaLabels = this.replay.geography.labels ?? REGION_LABELS[this.replay.region] ?? COUNTRY_LABELS;
       for (const [label, lon, lat] of areaLabels) {
         const p = this.screen(projectRailPosition(lon, lat));
         ctx.fillText(label, p.x, p.y);
       }
+      ctx.restore();
     }
 
-    ctx.restore();
     ctx.beginPath();
     for (const track of this.tracks.values()) this.drawTrack(ctx, track);
     ctx.strokeStyle = MAP_COLORS.trackEdge;

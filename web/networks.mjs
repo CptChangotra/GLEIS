@@ -1,13 +1,13 @@
 export const networks = {
   europe_500: {
-    title: 'Europe', filename: 'europe_500.result.json', map: 'europe-map.json',
+    title: 'Europe', filename: 'europe_500.result.json', map: 'europe-stations.json',
     initialTick: 130, ticksPerSecond: 14,
   },
   simple: {
     title: 'Test network', filename: 'simple.result.json', initialTick: 5, ticksPerSecond: 1.8,
   },
   usa: {
-    title: 'Amtrak', filename: 'usa-amtrak-2026-12-07.json', map: 'usa-map.json', region: 'usa',
+    title: 'Amtrak', filename: 'usa-amtrak-2026-12-07.json', map: 'world-map.json', region: 'usa',
     initialTick: 8 * 3600, ticksPerSecond: 420, clock: 'ET', timeZone: 'U.S. Eastern time',
     mapDescription: 'Published route shapes where available',
     source: ['Amtrak', 'https://content.amtrak.com/content/gtfs/GTFS.zip'],
@@ -22,7 +22,7 @@ export const networks = {
   },
   germany: {
     title: 'DB Fernverkehr', filename: 'germany-db-fernverkehr-2026-12-07.json',
-    map: 'europe-map.json', region: 'germany', initialTick: 8 * 3600, ticksPerSecond: 360,
+    map: 'world-map.json', region: 'germany', initialTick: 8 * 3600, ticksPerSecond: 360,
     clock: 'CET', timeZone: 'Central European time', mapDescription: 'Schematic connections between stations',
     source: ['GTFS.de / DELFI', 'https://gtfs.de/en/feeds/de_fv/'],
     license: ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
@@ -53,7 +53,7 @@ export const networks = {
   },
   india_national: {
     title: 'Indian Railways', filename: 'india-railways-2026-09-28.json',
-    map: 'india-map.json', region: 'india', fitNetwork: true, initialTick: 8 * 3600, ticksPerSecond: 420,
+    map: 'world-map.json', region: 'india', fitNetwork: true, initialTick: 8 * 3600, ticksPerSecond: 420,
     clock: 'IST', timeZone: 'Indian Standard Time', archived: true,
     mapDescription: 'Archived community timetable · schematic connections between stations',
     source: ['Community GTFS', 'https://mobilitydatabase.org/feeds/gtfs/mdb-2867'],
